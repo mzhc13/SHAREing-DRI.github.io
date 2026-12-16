@@ -120,6 +120,7 @@ classes: wide
 </div>
 <div id="pathway-list" class="pathway-list"></div>
 <div class="side-actions">
+<button type="button" id="share-pathway" class="cat-btn">Share link</button>
 <button type="button" id="download-list" class="cat-btn cat-btn-primary">Download pathway</button>
 <button type="button" id="download-map" class="cat-btn">Download map</button>
 <button type="button" id="clear-pathway" class="cat-btn cat-btn-danger">Clear</button>
@@ -3601,10 +3602,53 @@ if (!calEvents.length) { $("calendar-open").style.display = "none"; }
 
 })();
 
+
+const toB64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const fromB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+
+function buildShareUrl() {
+    const data = {
+        n: pathwayMeta.name,
+        i: pathwayIds,
+        c: pathwayLayout.connections.map(c => [c.from, c.to, connectionStyle(c) === "dashed" ? 1 : 0])
+    };
+    return location.origin + location.pathname + "?pathway=" + encodeURIComponent(toB64(JSON.stringify(data)));
+}
+
+$("share-pathway").addEventListener("click", function () {
+    if (!pathwayIds.length) { toast("Add some courses first"); return; }
+    const url = buildShareUrl();
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => toast("Link copied to clipboard"), () => window.prompt("Copy this link:", url));
+    } else { window.prompt("Copy this link:", url); }
+});
+
+function importSharedPathway() {
+    const raw = new URLSearchParams(location.search).get("pathway");
+    if (!raw) { return; }
+    try {
+        const d = JSON.parse(fromB64(raw));
+        const ids = (d.i || []).filter(id => courseForPathwayId(id));
+        if (!ids.length) { toast("None of the shared courses are available any more"); return; }
+        if (pathwayIds.length && !window.confirm("Replace your current pathway with the shared one? (You can undo it.)")) { return; }
+        pushHistory();
+        pathwayIds = ids;
+        pathwayLayout = normaliseLayout(null);
+        pathwayLayout.connections = (d.c || [])
+            .filter(c => ids.includes(c[0]) && ids.includes(c[1]))
+            .map(c => c[2] ? { from: c[0], to: c[1], type: "spinoff", style: "dashed" } : { from: c[0], to: c[1], style: "solid" });
+        pathwayMeta.name = String(d.n || "").slice(0, 80);
+        $("pathway-name").value = pathwayMeta.name;
+        saveMeta(); savePathway();
+        toast("Shared pathway loaded");
+    } catch (e) { toast("Sorry, that shared link could not be read"); }
+    window.history.replaceState(null, "", location.pathname);
+}
+
 /* ============================================================
    INITIALISE
    ============================================================ */
-
+importSharedPathway()
 renderCuratedPathways();
 renderChips();
 renderBoard();
