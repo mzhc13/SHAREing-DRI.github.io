@@ -3082,10 +3082,14 @@ ${META_CSS}
 
 function buildMapDownloadHtml() {
 
-        const ids = pathwayIds.filter(id => courseForPathwayId(id));
+    const ids = pathwayIds.filter(id => courseForPathwayId(id));
     ids.forEach(id => getPosition(id, pathwayIds.indexOf(id)));
 
-    const rects = ids.map(id => Object.assign({ id: id }, rectOf(id)));
+    /* Fixed card width; real heights are measured in the downloaded page */
+    const rects = ids.map(id => {
+        const p = pathwayLayout.positions[id];
+        return { id: id, x: p.x, y: p.y, w: NODE_W, h: NODE_H };
+    });
     const anns = pathwayLayout.textBoxes.map(b => Object.assign({}, b, annSize(b)));
     const all = rects.concat(anns);
 
@@ -3094,21 +3098,16 @@ function buildMapDownloadHtml() {
 
     const pad = 40, ox = pad - minX, oy = pad - minY;
     const W = (maxX - minX) + pad * 2, H = (maxY - minY) + pad * 2;
-    const byId = {};
-    rects.forEach(r => { byId[r.id] = r; });
 
-    const paths = pathwayLayout.connections
-        .filter(c => byId[c.from] && byId[c.to])
-        .map(c => {
-            const p = connectionPoints(byId[c.from], byId[c.to]);
-            const d = bezier(p.start.x + ox, p.start.y + oy, p.end.x + ox, p.end.y + oy);
-            const dash = connectionStyle(c) === "dashed" ? `stroke-dasharray="8 6"` : "";
-            return `<path d="${d}" fill="none" stroke="#940594" stroke-width="2.5" opacity="0.75" ${dash} marker-end="url(#pathway-arrow)"/>`;
-        }).join("");
+    const conns = pathwayLayout.connections
+        .filter(c => ids.includes(c.from) && ids.includes(c.to))
+        .map(c => ({ from: c.from, to: c.to, dashed: connectionStyle(c) === "dashed" }));
+
+    const connJson = JSON.stringify(conns).replace(/</g, "\\u003c");
 
     const cards = rects.map(r => {
         const course = courseForPathwayId(r.id);
-        return `<div class="card" style="left:${r.x + ox}px;top:${r.y + oy}px;width:${r.w}px">
+        return `<div class="card" data-id="${escapeHtml(r.id)}" style="left:${r.x + ox}px;top:${r.y + oy}px;width:${NODE_W}px">
             <div class="t">${course.url ? `<a href="${escapeHtml(course.url)}">${escapeHtml(courseTitle(course))}</a>` : escapeHtml(courseTitle(course))}</div>
             ${course.organisation ? `<div class="o">${escapeHtml(course.organisation)}</div>` : ""}
             <div class="m">${escapeHtml([STATUSES[getStatus(r.id)].icon + " " + STATUSES[getStatus(r.id)].label, plainMeta(course)].join(" · "))}</div>
@@ -3122,10 +3121,10 @@ function buildMapDownloadHtml() {
 body{font-family:Arial,sans-serif;margin:40px;color:#1f2937;background:#f8f9fb}h1{color:#421456}
 .legend{display:flex;gap:24px;align-items:center;font-size:.85rem;color:#475569}.legend span{display:inline-flex;align-items:center;gap:8px}
 .wrap{position:relative;width:${W}px;height:${H}px;margin-top:20px}.wrap svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.card{position:absolute;box-sizing:border-box;padding:14px 16px;border:1px solid #d8dee6;border-radius:12px;background:#fff;box-shadow:0 4px 12px rgba(31,41,55,.08)}
+.card{position:absolute;box-sizing:border-box;padding:14px 16px;border:1px solid #d8dee6;border-radius:12px;background:#fff;box-shadow:0 4px 12px rgba(31,41,55,.08);z-index:2}
 .t{font-weight:700;font-size:.9rem;color:#1f2937;line-height:1.35}.t a{color:inherit;text-decoration:none}.t a:hover{text-decoration:underline}
 .o{margin-top:6px;font-size:.75rem;font-weight:700;color:#940594}.m{margin-top:6px;font-size:.75rem;color:#5b6472}
-.ann{position:absolute;box-sizing:border-box;padding:12px;white-space:pre-wrap;font-size:14px}.ann.text{padding:0;font-weight:600;font-size:16px}.ann.note{box-shadow:0 8px 16px -6px rgba(0,0,0,.4);font-family:"Segoe Print","Comic Sans MS",cursive;padding-top:24px;border-radius:2px 2px 14px 2px}.ann.circle{border:3px solid #d92d20;border-radius:50%}
+.ann{position:absolute;box-sizing:border-box;padding:12px;white-space:pre-wrap;font-size:14px;z-index:2}.ann.text{padding:0;font-weight:600;font-size:16px}.ann.note{box-shadow:0 8px 16px -6px rgba(0,0,0,.4);font-family:"Segoe Print","Comic Sans MS",cursive;padding-top:24px;border-radius:2px 2px 14px 2px}.ann.circle{border:3px solid #d92d20;border-radius:50%}
 ${META_CSS}
 </style></head><body>
 <h1>${escapeHtml(pathwayTitle())} – Map</h1>
@@ -3134,7 +3133,66 @@ ${buildMetaHtml()}
 <span><svg width="40" height="10"><line x1="1" y1="5" x2="39" y2="5" stroke="#940594" stroke-width="2.5" stroke-linecap="round"/></svg> Required</span>
 <span><svg width="40" height="10"><line x1="1" y1="5" x2="39" y2="5" stroke="#940594" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 5"/></svg> Optional</span>
 </div>
-<div class="wrap"><svg width="${W}" height="${H}">${ARROW_DEFS}${paths}</svg>${cards}${anns.map(b => annHtmlFor(b, ox, oy)).join("")}</div>
+<div class="wrap"><svg width="${W}" height="${H}"></svg>${cards}${anns.map(b => annHtmlFor(b, ox, oy)).join("")}</div>
+<script>
+(function () {
+    var CONN = ${connJson};
+    var wrap = document.querySelector(".wrap");
+    var svg = wrap.querySelector("svg");
+    var NS = "http://www.w3.org/2000/svg";
+    var cards = {};
+
+    wrap.querySelectorAll(".card").forEach(function (c) { cards[c.getAttribute("data-id")] = c; });
+
+    function rect(el) { return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; }
+
+    function anchor(r, s) {
+        if (s === "top")    { return { x: r.x + r.w / 2, y: r.y }; }
+        if (s === "right")  { return { x: r.x + r.w,     y: r.y + r.h / 2 }; }
+        if (s === "bottom") { return { x: r.x + r.w / 2, y: r.y + r.h }; }
+        return { x: r.x, y: r.y + r.h / 2 };
+    }
+
+    function bezier(x1, y1, x2, y2) {
+        var dx = x2 - x1, dy = y2 - y1, d;
+        if (Math.abs(dy) > Math.abs(dx)) {
+            d = Math.max(40, Math.abs(dy) * 0.5) * (dy >= 0 ? 1 : -1);
+            return "M " + x1 + " " + y1 + " C " + x1 + " " + (y1 + d) + ", " + x2 + " " + (y2 - d) + ", " + x2 + " " + y2;
+        }
+        d = Math.max(50, Math.abs(dx) * 0.5) * (dx >= 0 ? 1 : -1);
+        return "M " + x1 + " " + y1 + " C " + (x1 + d) + " " + y1 + ", " + (x2 - d) + " " + y2 + ", " + x2 + " " + y2;
+    }
+
+    function draw() {
+        var bottom = 0;
+        Array.prototype.forEach.call(wrap.children, function (el) {
+            if (el !== svg) { bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); }
+        });
+        wrap.style.height = (bottom + 40) + "px";
+        svg.setAttribute("height", bottom + 40);
+
+        CONN.forEach(function (c) {
+            var a = cards[c.from], b = cards[c.to];
+            if (!a || !b) { return; }
+            var ra = rect(a), rb = rect(b), s, t;
+            var dx = (rb.x + rb.w / 2) - (ra.x + ra.w / 2), dy = (rb.y + rb.h / 2) - (ra.y + ra.h / 2);
+            if (Math.abs(dx) > Math.abs(dy)) { s = dx > 0 ? "right" : "left"; t = dx > 0 ? "left" : "right"; }
+            else { s = dy > 0 ? "bottom" : "top"; t = dy > 0 ? "top" : "bottom"; }
+            var p1 = anchor(ra, s), p2 = anchor(rb, t);
+            var path = document.createElementNS(NS, "path");
+            path.setAttribute("d", bezier(p1.x, p1.y, p2.x, p2.y));
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "#940594");
+            path.setAttribute("stroke-width", "2.5");
+            path.setAttribute("opacity", "0.75");
+            if (c.dashed) { path.setAttribute("stroke-dasharray", "8 6"); }
+            svg.appendChild(path);
+        });
+    }
+
+    if (document.readyState === "complete") { draw(); } else { window.addEventListener("load", draw); }
+})();
+<\/script>
 </body></html>`;
 
 }
