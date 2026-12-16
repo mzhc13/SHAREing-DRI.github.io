@@ -88,13 +88,36 @@ classes: wide
 <button type="button" id="close-side" class="cat-btn cat-btn-small side-close" aria-label="Close pathway">Close</button>
 </div>
 </div>
+
+<details class="pathway-profile" id="pathway-profile">
+    <summary>Name, goals &amp; target date</summary>
+    <label for="pathway-name">Pathway name</label>
+    <input type="text" id="pathway-name" maxlength="80" placeholder="e.g. My route into HPC" autocomplete="off">
+    <label for="pathway-goal">My goals</label>
+    <textarea id="pathway-goal" rows="3" maxlength="500" placeholder="What do you want to be able to do when you finish?"></textarea>
+    <label for="pathway-target">Target completion date (optional)</label>
+    <input type="date" id="pathway-target">
+    <div class="pathway-target-note" id="pathway-target-note"></div>
+</details>
+
 <div id="pathway-empty" class="pathway-empty">
 <p class="empty-title">Your pathway is empty</p>
 <p>Press <strong>+</strong> next to a course to add it here.</p>
 <button type="button" id="empty-browse-curated" class="cat-btn" style="display:none;">Browse curated pathways</button>
 </div>
 <div id="pathway-content" hidden>
-<p class="side-summary"><strong id="pathway-summary-count">0 courses</strong>Drag to reorder, or use the arrows.</p>
+<!--HIDDEN FOR NOW--> <p class="side-summary" hidden><strong id="pathway-summary-count">0 courses</strong>Drag to reorder, or use the arrows.</p>
+<div class="progress" id="progress-block" hidden>
+    <div class="progress-label">
+        <span id="progress-text">0 of 0 completed</span>
+        <span id="progress-pct">0%</span>
+    </div>
+    
+    <div class="progress-bar" id="progress-bar" role="progressbar" aria-label="Pathway progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="progress-fill"></span>
+    </div>
+    <button type="button" id="reset-progress" class="progress-reset">Reset progress</button>
+</div>
 <div id="pathway-list" class="pathway-list"></div>
 <div class="side-actions">
 <button type="button" id="download-list" class="cat-btn cat-btn-primary">Download pathway</button>
@@ -281,7 +304,7 @@ classes: wide
 .cat .cat-main { min-width: 0; }
 
 /* ---------- Toolbar ---------- */
-.cat .cat-toolbar { position: flex; top: 0; z-index: 20; padding: 0.5rem; background: #fff; border-bottom: 1px solid var(--line); border-radius: 8px;}
+.cat .cat-toolbar { position: sticky; top: 0; z-index: 20; padding: 0.5rem; background: #fff; border-bottom: 1px solid var(--line); border-radius: 8px;}
 .cat .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cat .cat-tabs { display: flex; gap: 4px; overflow-x: auto; }
 .cat .cat-tab {
@@ -705,9 +728,53 @@ classes: wide
 .pilot-notice strong {display: block; margin-bottom: 0.2rem; color: #0f2a3a; font-size: 0.65rem; font-weight: 700;}
 .pilot-notice p {margin: 0; color: #475569; font-size: 0.58rem; line-height: 1.5;}
 
+
+/* ---------- Progress tracking ---------- */
+.cat .progress { margin: 0 0 14px; margin-top:0.5rem; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }
+.cat .progress-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--deep); font-size: 13px; font-weight: 600; }
+.cat .progress-bar { height: 10px; border-radius: 5px; background: #fff; border: 1px solid var(--tint-2); overflow: hidden; }
+.cat .progress-bar span { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--brand), #0b8a5f); transition: width .3s ease; }
+.cat .progress-reset { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--mut); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.cat .progress-reset:hover { color: #b42318; }
+
+/* status buttons */
+.cat .mini-btn.status-doing, .cat .pathway-status.status-doing { background: #fff7e0; border-color: #f0b429; color: #8a5a00; }
+.cat .mini-btn.status-done,  .cat .pathway-status.status-done  { background: #e6f4ef; border-color: #0b8a5f; color: #0b6b4d; }
+.cat .mini-btn.status-doing:hover:not(:disabled) { color: #8a5a00; }
+.cat .mini-btn.status-done:hover:not(:disabled)  { color: #0b6b4d; }
+
+/* sidebar items */
+.cat .pathway-item.is-doing { border-left: 4px solid #f0b429; }
+.cat .pathway-item.is-done  { border-left: 4px solid #0b8a5f; background: #f4fbf8; }
+.cat .pathway-item.is-done .pathway-item-title { text-decoration: line-through; text-decoration-color: #9ca3af; }
+.cat .pathway-item.is-done .pathway-number { background: #0b8a5f; color: #fff; }
+
+/* map cards */
+.cat .pathway-node.is-doing { border-color: #f0b429; }
+.cat .pathway-node.is-done  { border-color: #0b8a5f; background: #f4fbf8; }
+.cat .pathway-status {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 2px 10px;
+    border: 1px solid #cfd4dc; border-radius: 12px; background: #fff; color: var(--mut);
+    font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.cat .pathway-status:hover { border-color: var(--brand); }
+
+/* ---------- Pathway name + goals ---------- */
+.cat .pathway-profile { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafafb;}
+.cat .pathway-profile summary {cursor: pointer; color: var(--deep); font-size: 13px; font-weight: 700;}
+.cat .pathway-profile[open] summary { margin-bottom: 10px; }
+.cat .pathway-profile label { display: block; margin: 10px 0 4px; color: var(--deep); font-size: 12px; font-weight: 700;}
+.cat .pathway-profile summary + label { margin-top: 0; }
+.cat .pathway-profile input,.cat .pathway-profile textarea {
+    display: block; width: 100%; margin: 0; padding: 8px 10px;
+    border: 1px solid #cfd4dc; border-radius: 8px; background: #fff; color: var(--ink);
+    font: inherit; font-size: 14px; line-height: 1.4; box-shadow: none;}
+.cat .pathway-profile input[type="date"] { width: auto; min-width: 160px; }
+.cat .pathway-profile textarea { resize: vertical; min-height: 64px; max-height: 160px; }
+.cat .pathway-profile input:focus,
+.cat .pathway-profile textarea:focus {outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(148,5,148,.15);}
+.cat .pathway-target-note { margin-top: 4px; color: var(--mut); font-size: 12px; }
 @media (max-width: 600px) {.pilot-notice {padding: 0.75rem;}}
-
-
 @media (max-width: 720px) {
     .cat .cal-modal { padding: 0; }
     .cat .cal-panel { height: 100%; border-radius: 0; }
@@ -822,24 +889,35 @@ function parseEndDate(text) {
 
 }
 
-/* Trim stray whitespace from the CSV, then drop finished courses */
-const courses = allCourses
-    .map(c => {
-        const clean = {};
-        Object.keys(c).forEach(k => { clean[k] = typeof c[k] === "string" ? c[k].trim() : c[k]; });
-        return clean;
-    })
-    .filter(course => {
-        const end = parseEndDate(course.dates);
-        return !end || end >= today;
+/* Clean all courses, retaining past courses for the calendar */
+const courses = allCourses.map(c => {
+    const clean = {};
+    Object.keys(c).forEach(k => {
+        clean[k] = typeof c[k] === "string" ? c[k].trim() : c[k];
     });
+    return clean;
+});
 
+/* Identify past courses */
+function isPastCourse(course) {
+    const end = parseEndDate(course.dates);
+    return end !== null && end < today;
+}
+
+/* Courses available in the catalogue */
+const catalogueCourses = courses.filter(course => !isPastCourse(course));
+
+/* Training topic groups */
 const topicGroups = {};
 
 Object.entries(trainingTopics).forEach(([groupName, topics]) => {
     const parts = groupName.trim().split(/\s+/);
-    const icon  = parts.length > 1 ? parts.pop() : "📚";
-    topicGroups[parts.join(" ")] = { icon: icon, topics: Array.isArray(topics) ? topics : [] };
+    const icon = parts.length > 1 ? parts.pop() : "📚";
+
+    topicGroups[parts.join(" ")] = {
+        icon: icon,
+        topics: Array.isArray(topics) ? topics : []
+    };
 });
 
 
@@ -883,10 +961,12 @@ const isMobile = () => window.matchMedia("(max-width: 1000px)").matches;
    ============================================================ */
 
 const KEYS = {
-    pathway: "shareing-training-pathway",
-    layout:  "shareing-training-pathway-layout",
-    tab:     "shareing-training-tab",
-    side:    "shareing-training-side"
+    pathway:  "shareing-training-pathway",
+    layout:   "shareing-training-pathway-layout",
+    tab:      "shareing-training-tab",
+    side:     "shareing-training-side",
+    progress: "shareing-training-progress",
+    meta:     "shareing-training-pathway-meta"
 };
 
 function readStorage(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -940,6 +1020,82 @@ if (!Array.isArray(pathwayIds)) { pathwayIds = []; }
 let pathwayLayout = normaliseLayout(readJSON(KEYS.layout, null));
 
 let draggedPathwayId = null;
+
+/* ---------- Progress tracking ---------- */
+const STATUSES = {
+    todo:  { label: "Not started", icon: "○" },
+    doing: { label: "In progress", icon: "◐" },
+    done:  { label: "Completed",   icon: "✓" }
+};
+const STATUS_ORDER = ["todo", "doing", "done"];
+
+let progress = readJSON(KEYS.progress, {});
+if (!progress || typeof progress !== "object" || Array.isArray(progress)) { progress = {}; }
+
+const getStatus = id => STATUSES[progress[id]] ? progress[id] : "todo";
+function saveProgress() { writeStorage(KEYS.progress, JSON.stringify(progress)); }
+
+function setStatus(id, status) {
+    if (status === "todo") { delete progress[id]; } else { progress[id] = status; }
+    saveProgress();
+    refreshPathwayViews();
+
+    const required = pathwayIds.filter(i => !isOptional(i));
+    if (status === "done" && required.length && required.every(i => getStatus(i) === "done")) {
+        toast("🎉 You've completed your whole pathway!");
+    }
+}
+
+/* ---------- Pathway name, goals, target date ---------- */
+function cleanMeta(m) {
+    m = m && typeof m === "object" ? m : {};
+    return {
+        name:   typeof m.name === "string" ? m.name.slice(0, 80) : "",
+        goal:   typeof m.goal === "string" ? m.goal.slice(0, 500) : "",
+        target: typeof m.target === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.target) ? m.target : ""
+    };
+}
+
+let pathwayMeta = cleanMeta(readJSON(KEYS.meta, null));
+function saveMeta() { writeStorage(KEYS.meta, JSON.stringify(pathwayMeta)); }
+
+const pathwayTitle = () => pathwayMeta.name.trim() || "My Learning Pathway";
+
+function targetDate() {
+    if (!pathwayMeta.target) { return null; }
+    const p = pathwayMeta.target.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+}
+
+function formatTarget() {
+    const d = targetDate();
+    return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+}
+
+function updateTargetNote() {
+    const d = targetDate(), note = $("pathway-target-note");
+    if (!d) { note.textContent = ""; return; }
+    const days = Math.round((d - today) / 86400000);
+    note.textContent = days > 1 ? `${days} days to go`
+        : days === 1 ? "1 day to go"
+        : days === 0 ? "Target date is today"
+        : `Target date passed ${-days} ${days === -1 ? "day" : "days"} ago`;
+}
+
+[["pathway-name", "name"], ["pathway-goal", "goal"], ["pathway-target", "target"]].forEach(function (pair) {
+    const el = $(pair[0]);
+    el.value = pathwayMeta[pair[1]];
+    el.addEventListener("input", function () {
+        pathwayMeta[pair[1]] = el.value;
+        saveMeta();
+        if (pair[1] === "target") { updateTargetNote(); }
+    });
+});
+updateTargetNote();
+
+function cycleStatus(id) {
+    setStatus(id, STATUS_ORDER[(STATUS_ORDER.indexOf(getStatus(id)) + 1) % STATUS_ORDER.length]);
+}
 
 function savePathway() {
     writeStorage(KEYS.pathway, JSON.stringify(pathwayIds));
@@ -1010,17 +1166,27 @@ function splitTags(course) {
     return course.tags ? String(course.tags).split(",").map(t => t.trim()).filter(Boolean) : [];
 }
 
+/* All courses remain available for calendar and existing pathways */
 courses.forEach(course => {
     courseLookup[courseIndex(course)] = course;
-    splitTags(course).forEach(topic => { (coursesByTopic[topic] = coursesByTopic[topic] || []).push(course); });
 });
+
+/* Only current and future courses appear in the catalogue */
+catalogueCourses.forEach(course => {
+    splitTags(course).forEach(topic => {
+        (coursesByTopic[topic] = coursesByTopic[topic] || []).push(course);
+    });
+});
+
+
 
 pathwayIds = pathwayIds.filter(id => courseForPathwayId(id));
 pathwayLayout.connections = pathwayLayout.connections.filter(c => courseForPathwayId(c.from) && courseForPathwayId(c.to));
 Object.keys(pathwayLayout.notes).forEach(id => { if (!pathwayIds.includes(id)) { delete pathwayLayout.notes[id]; } });
 Object.keys(pathwayLayout.stages).forEach(id => { if (!pathwayIds.includes(id)) { delete pathwayLayout.stages[id]; } });
 savePathway();
-
+Object.keys(progress).forEach(id => { if (!pathwayIds.includes(id)) { delete progress[id]; } });
+saveProgress();
 function escapeHtml(value) {
     if (value === null || value === undefined) { return ""; }
     return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -1068,11 +1234,19 @@ function refreshPathwayViews() {
 
 function addToPathway(course, note, parentId) {
 
+    if (isPastCourse(course)) {
+        toast("This course has already finished and cannot be added to your pathway.");
+        return;
+    }
+
     const id = courseIndex(course);
     if (pathwayIds.includes(id)) { return; }
 
     pushHistory();
     pathwayIds.push(id);
+    delete progress[id];            
+    saveProgress();
+
     if (note) { pathwayLayout.notes[id] = note; }
 
     if (parentId && pathwayIds.includes(parentId)) {
@@ -1205,6 +1379,11 @@ function loadCuratedPathway(pathway, replace) {
     }
 
     pushHistory();
+        if (replace && !pathwayMeta.name.trim() && pathway.title) {
+        pathwayMeta.name = pathway.title;
+        $("pathway-name").value = pathway.title;
+        saveMeta();
+    }
 
     if (replace) {
         pathwayIds = [];
@@ -1223,7 +1402,7 @@ function loadCuratedPathway(pathway, replace) {
     };
 
     const addId = (id, note) => {
-        if (!pathwayIds.includes(id)) { pathwayIds.push(id); }
+        if (!pathwayIds.includes(id)) { pathwayIds.push(id); delete progress[id]; }
         if (note) { pathwayLayout.notes[id] = note; }
     };
 
@@ -1453,10 +1632,11 @@ groups.forEach(g => {
 
 /* Hero stats */
 (function () {
-    const providers = new Set(courses.map(c => c.organisation).filter(Boolean)).size;
-    const topics = groups.reduce((n, g) => n + g.topics.length, 0);
-    $("hero-stats").innerHTML = [[courses.length, "courses"], [topics, "topics"]]
-        .map(s => `<li><strong>${s[0]}</strong><span>${s[1]}</span></li>`).join("");
+const providers = new Set(catalogueCourses.map(c => c.organisation).filter(Boolean)).size;
+const topics = groups.reduce((n, g) => n + g.topics.length, 0);
+
+$("hero-stats").innerHTML = [[catalogueCourses.length, "courses"], [topics, "topics"]]
+    .map(s => `<li><strong>${s[0]}</strong><span>${s[1]}</span></li>`).join("");
 })();
 
 const filters = { q: "", group: "all", format: "all" };
@@ -1596,10 +1776,10 @@ function renderChips() {
         `<button type="button" class="chip${active ? " active" : ""}" ${attr}="${escapeHtml(value)}" aria-pressed="${active}">${label}${count !== null ? ` <span class="chip-n">${count}</span>` : ""}</button>`;
 
     groupChips.innerHTML =
-        chip("All groups", courses.length, filters.group === "all", "data-group", "all") +
+        chip("All groups", catalogueCourses.length, filters.group === "all", "data-group", "all") +
         groups.map(g => chip(`${escapeHtml(g.icon)} ${escapeHtml(g.name)}`, g.courseCount, filters.group === g.name, "data-group", g.name)).join("");
 
-    const formats = [...new Set(courses.map(c => c.format).filter(Boolean))];
+    const formats = [...new Set(catalogueCourses.map(c => c.format).filter(Boolean))];
 
     formatChips.innerHTML = formats.length > 1
         ? chip("Any format", null, filters.format === "all", "data-format", "all") +
@@ -1756,6 +1936,22 @@ function updatePathwayUI() {
     renderPathwayList();
     if (currentTab === "map") { renderMap(); }
 
+    const required = pathwayIds.filter(id => !isOptional(id));
+const optional = pathwayIds.filter(isOptional);
+const doneReq = required.filter(id => getStatus(id) === "done").length;
+const doneOpt = optional.filter(id => getStatus(id) === "done").length;
+const doingN  = pathwayIds.filter(id => getStatus(id) === "doing").length;
+const pct = required.length ? Math.round(doneReq / required.length * 100) : 0;
+
+$("progress-block").hidden = count === 0;
+$("progress-text").textContent =
+    `${doneReq} of ${required.length} completed` +
+    (doingN ? ` · ${doingN} in progress` : "") +
+    (optional.length ? ` · ${doneOpt}/${optional.length} optional` : "");
+$("progress-pct").textContent = pct + "%";
+$("progress-fill").style.width = pct + "%";
+$("progress-bar").setAttribute("aria-valuenow", String(pct));
+
 }
 
 function renderPathwayList() {
@@ -1780,6 +1976,8 @@ function createPathwayListItem(course, id, index) {
     const stageKey = i => pathwayLayout.stages[i] ? "c" + pathwayLayout.stages[i].col : "i" + i;
     const number = opt ? null : new Set(pathwayIds.slice(0, index + 1).filter(i => !isOptional(i)).map(stageKey)).size;
     if (opt) { item.classList.add("is-optional"); }
+    const st = getStatus(id);
+item.classList.add("is-" + st);
     item.draggable = true;
     item.dataset.courseId = id;
 
@@ -1791,7 +1989,8 @@ function createPathwayListItem(course, id, index) {
             ${titleHtml(course, "pathway-item-title")}
             <div class="pathway-item-sub">${escapeHtml([opt ? "Optional" : "", course.organisation, plainMeta(course)].filter(Boolean).join(" · "))}</div>
             ${note ? `<div class="pathway-item-note">${escapeHtml(note)}</div>` : ""}
-            <div class="pathway-item-actions">
+               <div class="pathway-item-actions">
+                <button type="button" class="mini-btn status-btn status-${st}" data-status title="Click to change status">${STATUSES[st].icon} ${STATUSES[st].label}</button>
                 <button type="button" class="mini-btn" data-dir="up" aria-label="Move up" ${index === 0 ? "disabled" : ""}>↑</button>
                 <button type="button" class="mini-btn" data-dir="down" aria-label="Move down" ${index === pathwayIds.length - 1 ? "disabled" : ""}>↓</button>
                 <button type="button" class="mini-btn" data-toggle-opt ${canToggle ? "" : "disabled"} title="${opt ? "Make this a required course" : "Make this an optional course"}">${opt ? "Make required" : "Make optional"}</button>
@@ -1803,6 +2002,8 @@ function createPathwayListItem(course, id, index) {
     item.querySelectorAll("[data-dir]").forEach(b => b.addEventListener("click", () => movePathwayItem(id, b.dataset.dir)));
     item.querySelector(".remove").addEventListener("click", () => removePathwayOccurrence(id));
     item.querySelector("[data-toggle-opt]").addEventListener("click", () => setOptional(id, !opt));
+    item.querySelector("[data-status]").addEventListener("click", () => cycleStatus(id));
+
 
     item.addEventListener("dragstart", function (event) {
         draggedPathwayId = id;
@@ -1898,7 +2099,13 @@ function reorderPathway(draggedId, targetId, insertBefore) {
 }
 
 $("clear-pathway").addEventListener("click", clearPathway);
-
+$("reset-progress").addEventListener("click", function () {
+    if (!Object.keys(progress).length) { return; }
+    if (!window.confirm("Reset the progress of all courses in your pathway?")) { return; }
+    progress = {};
+    saveProgress();
+    refreshPathwayViews();
+});
 
 /* ============================================================
    TABS  (Catalogue / Curated pathways / Pathway map)
@@ -2253,7 +2460,6 @@ savePathway();
     });
 
 }
-
 function createNode(course, index, occurrenceId) {
     const id = occurrenceId || courseIndex(course);
     const node = document.createElement("div");
@@ -2262,9 +2468,12 @@ function createNode(course, index, occurrenceId) {
     node.dataset.courseId = id;
 
     const st = pathwayLayout.stages[id];
+    const stat = getStatus(id);
+
     if (isOptional(id)) {
         node.classList.add("is-optional");
     }
+    node.classList.add("is-" + stat);
 
     const pos = getPosition(id, index);
     node.style.left = pos.x + "px";
@@ -2278,16 +2487,23 @@ function createNode(course, index, occurrenceId) {
         <div class="pathway-handle left" data-side="left"></div>
         <div class="pathway-node-title">${titleHtml(course, "node-link")}</div>
         ${course.organisation ? `<div class="pathway-node-org">${escapeHtml(course.organisation)}</div>` : ""}
-               <div class="pathway-node-meta">${escapeHtml((st && st.topic) || getPrimaryTopic(course))}${course.format ? `<br>${escapeHtml(formatLabel(course.format))}` : ""}</div>
+        <div class="pathway-node-meta">${escapeHtml((st && st.topic) || getPrimaryTopic(course))}${course.format ? `<br>${escapeHtml(formatLabel(course.format))}` : ""}</div>
         ${st && st.kind === "final" ? `<div class="pathway-node-tag">Final step</div>` : ""}
+        <button type="button" class="pathway-status status-${stat}" title="Click to change status">${STATUSES[stat].icon} ${STATUSES[stat].label}</button>
     `;
 
     pNodes.appendChild(node);
 
-        node.querySelector(".pathway-node-remove").addEventListener("click", function (event) {
-            event.stopPropagation();
-            removePathwayOccurrence(id);
-        });
+    node.querySelector(".pathway-node-remove").addEventListener("click", function (event) {
+        event.stopPropagation();
+        removePathwayOccurrence(id);
+    });
+
+    node.querySelector(".pathway-status").addEventListener("click", function (event) {
+        event.stopPropagation();
+        cycleStatus(id);
+    });
+
     node.querySelectorAll(".pathway-handle").forEach(handle => {
         handle.addEventListener("pointerdown", function (event) {
             event.preventDefault();
@@ -2296,26 +2512,26 @@ function createNode(course, index, occurrenceId) {
         });
     });
 
-node.addEventListener("pointerdown", function (event) {
+    node.addEventListener("pointerdown", function (event) {
 
-    if (event.target.closest(".pathway-handle, .pathway-node-remove, a")) {
-        return;
-    }
+        if (event.target.closest(".pathway-handle, .pathway-node-remove, .pathway-status, a")) {
+            return;
+        }
 
-    if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-        event.stopPropagation();
-        selectNode(id, true);
-        return;
-    }
+        if (event.ctrlKey || event.metaKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            selectNode(id, true);
+            return;
+        }
 
-    if (!selectedNodeIds.has(id)) {
-        clearNodeSelection();
-        selectNode(id, false);
-    }
+        if (!selectedNodeIds.has(id)) {
+            clearNodeSelection();
+            selectNode(id, false);
+        }
 
-    startNodeDrag(event, node);
-});
+        startNodeDrag(event, node);
+    });
 
 }
 
@@ -2815,6 +3031,16 @@ function triggerHtmlDownload(html, filename) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
 }
+const META_CSS = ".goal{margin:0 0 20px;padding:14px 18px;border-left:4px solid #940594;background:#f7eef7;border-radius:6px;white-space:pre-wrap;font-size:.95rem}.target{margin:0 0 20px;color:#475569;font-size:.9rem}";
+
+function buildMetaHtml() {
+    return (pathwayMeta.goal.trim() ? `<div class="goal"><strong>My goals</strong><br>${escapeHtml(pathwayMeta.goal.trim())}</div>` : "") +
+           (pathwayMeta.target ? `<p class="target">Target completion: ${escapeHtml(formatTarget())}</p>` : "");
+}
+
+function downloadName(suffix) {
+    return (slugify(pathwayMeta.name) || "my-shareing-learning-pathway") + suffix + ".html";
+}
 
 function buildListDownloadHtml() {
 
@@ -2832,7 +3058,7 @@ function buildListDownloadHtml() {
                     <div>
                         <h2>${course.url ? `<a href="${escapeHtml(course.url)}">${escapeHtml(courseTitle(course))}</a>` : escapeHtml(courseTitle(course))}</h2>
                         ${course.organisation ? `<p>${escapeHtml(course.organisation)}</p>` : ""}
-                        <small>${escapeHtml(plainMeta(course))}</small>
+                        <small>${escapeHtml([STATUSES[getStatus(id)].label, plainMeta(course)].filter(Boolean).join(" · "))}</small>
                         ${showLocation(course) ? `<br><small>${escapeHtml(course.location)}</small>` : ""}
                         ${note ? `<div class="note">${escapeHtml(note)}</div>` : ""}
                     </div>
@@ -2843,13 +3069,14 @@ function buildListDownloadHtml() {
 
     return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My SHAREing Learning Pathway</title>
+<title>${escapeHtml(pathwayTitle())}</title>
 <style>
 body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;padding:20px;color:#1f2937}
 h1{color:#421456}.course{display:flex;gap:20px;margin-bottom:15px;padding:20px;border:1px solid #e5e7eb;border-radius:10px}
 .number{font-weight:bold;color:#940594}h2{margin:0 0 5px;font-size:1.1rem}a{color:#1f2937;text-decoration:none}
 p{margin:0 0 4px;color:#940594;font-size:.85rem}small{color:#5b6472}.note{margin-top:6px;font-size:.85rem;font-style:italic;color:#475569}
-</style></head><body><h1>My Learning Pathway</h1>${rows}</body></html>`;
+${META_CSS}
+</style></head><body><h1>${escapeHtml(pathwayTitle())}</h1>${buildMetaHtml()}${rows}</body></html>`;
 
 }
 
@@ -2884,13 +3111,13 @@ function buildMapDownloadHtml() {
         return `<div class="card" style="left:${r.x + ox}px;top:${r.y + oy}px;width:${r.w}px">
             <div class="t">${course.url ? `<a href="${escapeHtml(course.url)}">${escapeHtml(courseTitle(course))}</a>` : escapeHtml(courseTitle(course))}</div>
             ${course.organisation ? `<div class="o">${escapeHtml(course.organisation)}</div>` : ""}
-            <div class="m">${escapeHtml(plainMeta(course))}</div>
+            <div class="m">${escapeHtml([STATUSES[getStatus(r.id)].icon + " " + STATUSES[getStatus(r.id)].label, plainMeta(course)].join(" · "))}</div>
         </div>`;
     }).join("");
 
     return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My SHAREing Learning Pathway – Map</title>
+<title>${escapeHtml(pathwayTitle())} – Map</title>
 <style>
 body{font-family:Arial,sans-serif;margin:40px;color:#1f2937;background:#f8f9fb}h1{color:#421456}
 .legend{display:flex;gap:24px;align-items:center;font-size:.85rem;color:#475569}.legend span{display:inline-flex;align-items:center;gap:8px}
@@ -2899,8 +3126,10 @@ body{font-family:Arial,sans-serif;margin:40px;color:#1f2937;background:#f8f9fb}h
 .t{font-weight:700;font-size:.9rem;color:#1f2937;line-height:1.35}.t a{color:inherit;text-decoration:none}.t a:hover{text-decoration:underline}
 .o{margin-top:6px;font-size:.75rem;font-weight:700;color:#940594}.m{margin-top:6px;font-size:.75rem;color:#5b6472}
 .ann{position:absolute;box-sizing:border-box;padding:12px;white-space:pre-wrap;font-size:14px}.ann.text{padding:0;font-weight:600;font-size:16px}.ann.note{box-shadow:0 8px 16px -6px rgba(0,0,0,.4);font-family:"Segoe Print","Comic Sans MS",cursive;padding-top:24px;border-radius:2px 2px 14px 2px}.ann.circle{border:3px solid #d92d20;border-radius:50%}
+${META_CSS}
 </style></head><body>
-<h1>My Learning Pathway – Map</h1>
+<h1>${escapeHtml(pathwayTitle())} – Map</h1>
+${buildMetaHtml()}
 <div class="legend">
 <span><svg width="40" height="10"><line x1="1" y1="5" x2="39" y2="5" stroke="#940594" stroke-width="2.5" stroke-linecap="round"/></svg> Required</span>
 <span><svg width="40" height="10"><line x1="1" y1="5" x2="39" y2="5" stroke="#940594" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 5"/></svg> Optional</span>
@@ -2912,13 +3141,13 @@ body{font-family:Arial,sans-serif;margin:40px;color:#1f2937;background:#f8f9fb}h
 
 $("download-list").addEventListener("click", function () {
     if (!pathwayIds.length) { return; }
-    triggerHtmlDownload(buildListDownloadHtml(), "my-shareing-learning-pathway.html");
+    triggerHtmlDownload(buildListDownloadHtml(), downloadName(""));
 });
 
 $("download-map").addEventListener("click", function () {
     if (!pathwayIds.length) { return; }
     savePathway();
-    triggerHtmlDownload(buildMapDownloadHtml(), "my-shareing-learning-pathway-map.html");
+    triggerHtmlDownload(buildMapDownloadHtml(), downloadName("-map"));
 });
 
 /* ============================================================
@@ -3028,7 +3257,10 @@ function calCard(e) {
             ${titleHtml(c, "cal-card-title")}
             ${meta ? `<div class="cal-card-meta">${escapeHtml(meta)}</div>` : ""}
             <div class="cal-card-meta">📅 ${escapeHtml(rangeLabel(e))}</div>
-            <button type="button" class="cat-btn cat-btn-small${inPath ? " cat-btn-secondary" : ""}" data-cal-add="${escapeHtml(e.id)}">${inPath ? "✓ In my pathway" : "+ Add to my pathway"}</button>
+            ${isPastCourse(c)
+    ? `<div class="cal-card-meta"><em>Past course no longer available to add</em></div>`
+    : `<button type="button" class="cat-btn cat-btn-small${inPath ? " cat-btn-secondary" : ""}" data-cal-add="${escapeHtml(e.id)}">${inPath ? "✓ In my pathway" : "+ Add to my pathway"}</button>`
+}
         </article>`;
 
 }
@@ -3254,7 +3486,9 @@ calModal.addEventListener("click", function (event) {
 
     if ((el = t.closest("[data-cal-add]"))) {
         const id = el.dataset.calAdd, course = courseLookup[id];
-        if (course) { toggleCourse(course); }
+        if (course && !isPastCourse(course)) {
+    toggleCourse(course);
+}
         calRefocus(`[data-cal-add="${CSS.escape(id)}"]`);
     }
 
