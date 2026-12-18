@@ -319,7 +319,7 @@ classes: wide
 .cat .cat-main { min-width: 0; }
 
 /* ---------- Toolbar ---------- */
-.cat .cat-toolbar { position: sticky; top: 0; z-index: 20; padding: 0.5rem; background: #fff; border-bottom: 1px solid var(--line); border-radius: 8px;}
+.cat .cat-toolbar { position: flex; top: 0; z-index: 20; padding: 0.5rem; background: #fff; border-bottom: 1px solid var(--line); border-radius: 8px;}
 .cat .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cat .cat-tabs { display: flex; gap: 4px; overflow-x: auto; }
 .cat .cat-tab {
@@ -1776,14 +1776,7 @@ function createTopic(group, topic, list, q, forceOpen) {
     const rows = wrap.querySelector(".rows");
     visible.forEach(course => rows.appendChild(createCourseRow(course, q)));
 
-    if (collapsible && !forceOpen) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "more-btn";
-        if (open) { btn.dataset.collapse = key; btn.textContent = "Show fewer"; }
-        else { btn.dataset.expand = key; btn.textContent = `Show ${list.length - COLLAPSED_COUNT} more`; }
-        rows.appendChild(btn);
-    }
+
 
     return wrap;
 
